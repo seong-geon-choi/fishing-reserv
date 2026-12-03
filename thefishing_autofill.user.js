@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         더피싱 예약 자동입력 (만석호·나대세호·팀루피호·하이피싱호 등)
 // @namespace    reserv
-// @version      2.8.31.1113-133137
+// @version      2.8.32.1203-162928
 // @description  예약 목록에서 날짜·배 선택 → 예약 오픈 대기 → 낚시종류 선택 → 좌석/인원 → 예약자 정보 → 동의까지 자동. 화면 위 "설정" 버튼에서 정보를 입력하세요.
 // @match        https://*.thefishing.kr/*
 // @grant        none
@@ -807,6 +807,15 @@
       const id = (a.getAttribute('href').match(/PA_N_UID=(\d+)/) || [])[1];
       const name = a.textContent.replace(/\s+/g, ' ').trim();
       if (id && name && !/^공지/.test(name) && !ships.has(id)) ships.set(id, name);
+    }
+    // 배가 한 척인 사이트(예: 금땡이호)는 배 이름이 링크가 아니라 목록 첫 칸의 글자로만 있음.
+    // 배 번호(예약하기 버튼·"캘린더형" 링크)와 배 이름이 각각 하나뿐이면 둘을 짝지음
+    if (!ships.size) {
+      const ids = new Set([...document.querySelectorAll('[onclick*="popup.step1.php"], a[href*="PA_N_UID="]')]
+        .map((e) => ((e.getAttribute('onclick') || e.getAttribute('href')).match(/PA_N_UID=(\d+)/) || [])[1]).filter((id) => id && id !== '0'));
+      const names = new Set([...document.querySelectorAll('tr > td:first-child > span')]
+        .map((s) => s.textContent.replace(/\s+/g, ' ').trim()).filter((t) => t && !/^\d{4}년/.test(t)));
+      if (ids.size === 1 && names.size === 1) ships.set([...ids][0], [...names][0]);
     }
     return [...ships].map(([id, name]) => ({ id, name }));
   }

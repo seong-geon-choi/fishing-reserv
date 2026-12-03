@@ -526,6 +526,15 @@
       const name = a.textContent.replace(/\s+/g, ' ').trim();
       if (id && name && !/^공지/.test(name) && !ships.has(id)) ships.set(id, name);
     }
+    // 배가 한 척인 사이트(예: 금땡이호)는 배 이름이 링크가 아니라 목록 첫 칸의 글자로만 있음.
+    // 배 번호(예약하기 버튼·"캘린더형" 링크)와 배 이름이 각각 하나뿐이면 둘을 짝지음
+    if (!ships.size) {
+      const ids = new Set([...document.querySelectorAll('[onclick*="popup.step1.php"], a[href*="PA_N_UID="]')]
+        .map((e) => ((e.getAttribute('onclick') || e.getAttribute('href')).match(/PA_N_UID=(\d+)/) || [])[1]).filter((id) => id && id !== '0'));
+      const names = new Set([...document.querySelectorAll('tr > td:first-child > span')]
+        .map((s) => s.textContent.replace(/\s+/g, ' ').trim()).filter((t) => t && !/^\d{4}년/.test(t)));
+      if (ids.size === 1 && names.size === 1) ships.set([...ids][0], [...names][0]);
+    }
     return [...ships].map(([id, name]) => ({ id, name }));
   }
   const SHIPS = isList ? shipLinks() : [];

@@ -48,7 +48,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const record = (site, info) => { S.log.push({ at: new Date().toLocaleTimeString('ko-KR'), site, ...info }); console.log('[예약 접수]', site, JSON.stringify(info)); };
 
 // ---------- 더피싱 ----------
-function tfList() {
+function tfList(single) {
+  // 배 한 척 사이트(예: 금땡이호): 배 이름 링크 없이, 목록 첫 칸에 배 이름 글자 + 예약하기 버튼, "캘린더형" 아이콘 링크에만 배 번호
+  if (single) return page('예약하기 - 연습용 한척', `<h2>예약 목록 (연습용, 배 한 척)</h2>
+    <a href="/index.php?mid=bk&mode=cal&PA_N_UID=3570#list" title="캘린더형"><img alt=""></a>
+    <table>${['20261120', '20261122'].map((d) => `<tr><td><span>${d.slice(0, 4)}년 ${d.slice(4, 6)}월 ${d.slice(6)}일</span></td></tr><tr><td><span>만석호</span> <a href="javascript:;" onclick="f_popup('${MOD}/popup.step1.php?date=${d}&PA_N_UID=3570','bk','1280','1000');">예약하기</a></td><td>공지</td></tr>`).join('')}</table>
+    <script>function f_popup(u){ window.open(u); }</script>`, 'thefishing_autofill.user.js');
   const links = Object.entries(TF_SHIPS).map(([id, s]) => `<li><a href="/index.php?mid=bk&PA_N_UID=${id}">${s.name}</a></li>`).join('');
   return page('예약하기 - 연습용 더피싱', `<h2>예약 목록 (연습용)</h2><ul>${links}</ul>
     <table>${['20261120', '20261122', '20261125'].map((d) => `<tr><td>${d}</td><td>만석호 <a href="javascript:;" onclick="f_popup('${MOD}/popup.step1.php?date=${d}&PA_N_UID=3570','bk','1280','1000');">예약하기</a></td></tr>`).join('')}</table>
@@ -206,7 +211,7 @@ http.createServer(async (req, res) => {
     if (S.block) return send(res, 403, FORBIDDEN);
     if (p === '/') return send(res, 302, '', { Location: '/__admin' });
     // 더피싱
-    if ((p === '/index.php' || p === '/') && q.get('mid') === 'bk') return send(res, 200, tfList());
+    if ((p === '/index.php' || p === '/') && q.get('mid') === 'bk') return send(res, 200, tfList(q.get('single') === '1'));
     if (p === `${MOD}/popup.step1.php`) { if (S.slowMs) await sleep(S.slowMs); return send(res, 200, tfStep1(q)); }
     if (p === `${MOD}/action/seat.php`) { const n = +q.get('n'); if (q.get('on') === '1') S.tfChosen.add(n); else S.tfChosen.delete(n); return send(res, 200, 'ok'); }
     if (p === `${MOD}/action/popup.step1.ajax.php`) {
